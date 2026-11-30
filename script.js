@@ -1,6 +1,3 @@
-// STORE SUBMITTED CUSTOMER REVIEWS
-
-let submittedReviews = [];
 
 // GET HTML ELEMENTS
 
@@ -14,6 +11,8 @@ const dashboardScreen = document.getElementById("dashboardScreen");
 
 const backToReviews = document.getElementById("backToReviews");
 
+const reviewEvidenceList = document.getElementById("reviewEvidenceList");
+const totalReviewsValue = document.getElementById("totalReviewsValue");
 
 // COUNT REVIEWS AS THE USER TYPES
 
@@ -43,7 +42,7 @@ function displayReviews(reviews) {
 
     // DISPLAY EACH SUBMITTED REVIEW
 
-    reviews.forEach(function (review) {
+    reviews.forEach(function (reviewRecord) {
 
         const reviewItem = document.createElement("article");
 
@@ -51,7 +50,7 @@ function displayReviews(reviews) {
 
         const reviewText = document.createElement("p");
 
-        reviewText.textContent = review;
+        reviewText.textContent = reviewRecord.text;
 
         reviewItem.appendChild(reviewText);
 
@@ -60,41 +59,177 @@ function displayReviews(reviews) {
     });
 
 }
+ 
+function attachSentimentLabels(reviews, labels) {
+    const allowedSentiments = new Set([
+        "positive", "negative", "neutral", "mixed",
+    ]);
+    const reviewIds = new Set(reviews.map(review => review.id));
+    const labelsById = new Map();
+
+    if (!Array.isArray(labels) || labels.length !== reviews.length) {
+        throw new Error("Expected one sentiment label per review.");
+    }
+
+    for (const { id, sentiment } of labels) {
+        if (!reviewIds.has(id) || labelsById.has(id) ||
+            !allowedSentiments.has(sentiment)) {
+            throw new Error("Invalid or duplicate sentiment label.");
+        }
+
+        labelsById.set(id, sentiment);
+    }
+
+    return reviews.map(review => ({
+        ...review,
+        sentiment: labelsById.get(review.id),
+    }));
+}
+
+function calculateSentimentSummary(classifiedReviews) {
+    const counts = {
+        positive: 0,
+        negative: 0,
+        neutral: 0,
+        mixed: 0,
+    };
+
+    for (const { sentiment } of classifiedReviews) {
+        counts[sentiment] += 1;
+    }
+
+    const total = classifiedReviews.length;
+    const percentages = {};
+
+    for (const sentiment of Object.keys(counts)) {
+        percentages[sentiment] = total === 0
+            ? 0
+            : (counts[sentiment] / total) * 100;
+    }
+
+    return { counts, percentages };
+}
+
+function renderSentimentCards(classifiedReviews) {
+        const { counts, percentages } = calculateSentimentSummary(classifiedReviews);
+    const total = classifiedReviews.length;
+    renderSentimentChart(percentages, total);
+
+    const cardCounts = {
+        positive: counts.positive,
+        negative: counts.negative,
+        "neutral-mixed": counts.neutral + counts.mixed,
+    };
+
+    for (const [category, count] of Object.entries(cardCounts)) {
+        const valueElement = document.querySelector(
+            `[data-sentiment-value="${category}"]`
+        );
+        const countElement = document.querySelector(
+            `[data-sentiment-count="${category}"]`
+        );
+
+        valueElement.textContent = total
+            ? `${Number(((count / total) * 100).toFixed(1))}%`
+            : "—";
+
+        countElement.textContent = total
+            ? `${count} ${count === 1 ? "review" : "reviews"}`
+            : "Pending";
+    }
+}
+
+function renderSentimentChart(percentages, total) {
+    const status = document.getElementById("sentimentChartStatus");
+    const bar = document.getElementById("sentimentBar");
+
+    status.textContent = total === 0
+        ? "Sentiment analysis pending"
+        : `${total} ${total === 1 ? "review" : "reviews"} analysed`;
+
+    const descriptions = [];
+
+    for (const [sentiment, percentage] of Object.entries(percentages)) {
+        const value = document.querySelector(`[data-chart-value="${sentiment}"]`);
+        const segment = document.querySelector(`[data-chart-bar="${sentiment}"]`);
+        const label = `${Number(percentage.toFixed(1))}%`;
+
+        value.textContent = total === 0 ? "—" : label;
+        segment.style.width = `${percentage}%`;
+        descriptions.push(`${label} ${sentiment}`);
+    }
+
+    bar.style.display = total === 0 ? "none" : "";
+    bar.setAttribute("aria-label", descriptions.join(", "));
+}
 
 // HANDLE THE ANALYSE BUTTON
 
-analyseButton.addEventListener("click", function () {
-
+analyseButton.addEventListener("click", async function () {
     const reviews = reviewInput.value
         .split("\n")
         .map(review => review.trim())
         .filter(review => review !== "");
 
     if (reviews.length === 0) {
-
         inputError.textContent =
             "Please enter at least one customer review before continuing.";
-
         reviewInput.focus();
         return;
-
     }
 
     inputError.textContent = "";
 
-    submittedReviews = reviews;
+    const submittedReviewRecords = reviews.map((text, index) => ({
+        id: index + 1,
+        text: text,
+    }));
 
-    displayReviews(submittedReviews);
+    const originalButtonLabel = analyseButton.textContent;
+    analyseButton.disabled = true;
+    analyseButton.textContent = "Analysing…";
+
+    let classifiedReviews;
+
+    try {
+        const response = await fetch("/api/sentiment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reviews: submittedReviewRecords }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Sentiment analysis failed.");
+        }
+
+        classifiedReviews = attachSentimentLabels(
+            submittedReviewRecords,
+            result.labels
+        );
+    } catch (error) {
+        inputError.textContent = error.message;
+        return;
+    } finally {
+        analyseButton.disabled = false;
+        analyseButton.textContent = originalButtonLabel;
+    }
+
+    const analysisResult = {
+        reviews: classifiedReviews,
+        totalReviews: classifiedReviews.length,
+    };
+
+    totalReviewsValue.textContent = analysisResult.totalReviews;
+    displayReviews(analysisResult.reviews);
+    renderSentimentCards(analysisResult.reviews);
 
     history.pushState({ screen: "dashboard" }, "");
 
-    // SWITCH TO THE DASHBOARD
-
     inputScreen.style.display = "none";
     dashboardScreen.style.display = "flex";
-
     window.scrollTo(0, 0);
-
 });
 
 // RETURN TO THE REVIEW INPUT SCREEN

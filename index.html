@@ -297,35 +297,29 @@
 
                     <article class="summary-card">
                         <p class="card-label">Total Reviews</p>
-                        <h3>250</h3>
+                        <h3 id="totalReviewsValue">0</h3>
                         <span class="card-description">
-                            Reviews analysed
+                            Reviews submitted
                         </span>
                     </article>
 
                     <article class="summary-card">
-                        <p class="card-label">Positive Reviews</p>
-                        <h3 class="positive-text">72%</h3>
-                        <span class="card-description">
-                            180 reviews
-                        </span>
-                    </article>
+    <p class="card-label">Positive Reviews</p>
+    <h3 class="positive-text" data-sentiment-value="positive">—</h3>
+    <span class="card-description" data-sentiment-count="positive">Pending</span>
+</article>
 
-                    <article class="summary-card">
-                        <p class="card-label">Negative Reviews</p>
-                        <h3 class="negative-text">18%</h3>
-                        <span class="card-description">
-                            45 reviews
-                        </span>
-                    </article>
+<article class="summary-card">
+    <p class="card-label">Negative Reviews</p>
+    <h3 class="negative-text" data-sentiment-value="negative">—</h3>
+    <span class="card-description" data-sentiment-count="negative">Pending</span>
+</article>
 
-                    <article class="summary-card">
-                        <p class="card-label">Neutral & Mixed</p>
-                        <h3>10%</h3>
-                        <span class="card-description">
-                            25 reviews
-                        </span>
-                    </article>
+<article class="summary-card">
+    <p class="card-label">Neutral &amp; Mixed</p>
+    <h3 data-sentiment-value="neutral-mixed">—</h3>
+    <span class="card-description" data-sentiment-count="neutral-mixed">Pending</span>
+</article>
 
                 </div>
 
@@ -349,7 +343,7 @@
                         <div class="sentiment-item">
                             <span class="sentiment-dot positive-dot"></span>
                             <div>
-                                <h3>72%</h3>
+                                <h3 data-chart-value="positive">—</h3>
                                 <p>Positive</p>
                             </div>
                         </div>
@@ -357,7 +351,7 @@
                         <div class="sentiment-item">
                             <span class="sentiment-dot negative-dot"></span>
                             <div>
-                                <h3>18%</h3>
+                                <h3 data-chart-value="negative">—</h3>
                                 <p>Negative</p>
                             </div>
                         </div>
@@ -365,7 +359,7 @@
                         <div class="sentiment-item">
                             <span class="sentiment-dot neutral-dot"></span>
                             <div>
-                                <h3>6%</h3>
+                                <h3 data-chart-value="neutral">—</h3>
                                 <p>Neutral</p>
                             </div>
                         </div>
@@ -373,7 +367,7 @@
                         <div class="sentiment-item">
                             <span class="sentiment-dot mixed-dot"></span>
                             <div>
-                                <h3>4%</h3>
+                                	<h3 data-chart-value="mixed">—</h3>
                                 <p>Mixed</p>
                             </div>
                         </div>
@@ -385,18 +379,15 @@
 
     <div class="chart-heading">
         <h3>Customer Sentiment Distribution</h3>
-        <span>250 reviews analysed</span>
+        <span id="sentimentChartStatus">Sentiment analysis pending</span>
     </div>
 
-    <div class="stacked-bar" role="img"
-         aria-label="72 percent positive, 18 percent negative, 6 percent neutral and 4 percent mixed reviews">
-
-        <div class="bar-positive" style="width: 72%"></div>
-        <div class="bar-negative" style="width: 18%"></div>
-        <div class="bar-neutral" style="width: 6%"></div>
-        <div class="bar-mixed" style="width: 4%"></div>
-
-    </div>
+    <div class="stacked-bar" id="sentimentBar" role="img" style="display: none">
+    <div class="bar-positive" data-chart-bar="positive"></div>
+    <div class="bar-negative" data-chart-bar="negative"></div>
+    <div class="bar-neutral" data-chart-bar="neutral"></div>
+    <div class="bar-mixed" data-chart-bar="mixed"></div>
+</div>
 
     <div class="chart-note">
         <span>Distribution of classified customer reviews</span>
