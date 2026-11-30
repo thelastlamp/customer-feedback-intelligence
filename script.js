@@ -163,6 +163,96 @@ function renderSentimentChart(percentages, total) {
     bar.setAttribute("aria-label", descriptions.join(", "));
 }
 
+function renderThemeList(container, themes, sentiment) {
+    const reviewsByTheme = new Map();
+
+    for (const mention of themes) {
+        if (mention.sentiment !== sentiment || typeof mention.theme !== "string") {
+            continue;
+        }
+
+        const name = mention.theme.trim();
+        if (!name) continue;
+
+        const key = name.toLowerCase();
+
+        if (!reviewsByTheme.has(key)) {
+            reviewsByTheme.set(key, { name, ids: new Set() });
+        }
+
+        reviewsByTheme.get(key).ids.add(mention.review_id);
+    }
+
+    container.replaceChildren();
+
+    if (reviewsByTheme.size === 0) {
+        container.textContent = "No themes found.";
+        return;
+    }
+
+    const rows = [...reviewsByTheme.values()]
+        .sort((first, second) => second.ids.size - first.ids.size);
+
+    for (const { name, ids } of rows) {
+        const row = document.createElement("div");
+        row.className = "theme-item";
+
+        const title = document.createElement("strong");
+        title.textContent = name;
+
+        const count = document.createElement("span");
+        count.className = "theme-count";
+        count.textContent = ids.size;
+
+        row.append(title, count);
+        container.append(row);
+    }
+}
+
+let themesRequestController;
+
+async function loadThemes(reviews) {
+    themesRequestController?.abort();
+
+    const controller = new AbortController();
+    themesRequestController = controller;
+
+    const positiveThemes = document.getElementById("positiveThemes");
+    const negativeThemes = document.getElementById("negativeThemes");
+
+    positiveThemes.textContent = "Analysing themes…";
+    negativeThemes.textContent = "Analysing themes…";
+
+    try {
+        const response = await fetch("/api/themes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reviews }),
+            signal: controller.signal,
+        });
+
+        if (!response.ok) {
+            throw new Error("Themes request failed.");
+        }
+
+        const result = await response.json();
+
+        if (controller.signal.aborted) return;
+
+        if (!Array.isArray(result?.themes)) {
+            throw new Error("Themes response was invalid.");
+        }
+
+        renderThemeList(positiveThemes, result.themes, "positive");
+        renderThemeList(negativeThemes, result.themes, "negative");
+    } catch {
+        if (controller.signal.aborted) return;
+
+        positiveThemes.textContent = "Themes unavailable.";
+        negativeThemes.textContent = "Themes unavailable.";
+    }
+}
+
 // HANDLE THE ANALYSE BUTTON
 
 analyseButton.addEventListener("click", async function () {
@@ -224,6 +314,7 @@ analyseButton.addEventListener("click", async function () {
     totalReviewsValue.textContent = analysisResult.totalReviews;
     displayReviews(analysisResult.reviews);
     renderSentimentCards(analysisResult.reviews);
+     loadThemes(submittedReviewRecords);
 
     history.pushState({ screen: "dashboard" }, "");
 
