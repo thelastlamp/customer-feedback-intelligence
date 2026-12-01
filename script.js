@@ -187,7 +187,7 @@ function renderThemeList(container, themes, sentiment) {
 
     if (reviewsByTheme.size === 0) {
         container.textContent = "No themes found.";
-        return;
+        return [];
     }
 
     const rows = [...reviewsByTheme.values()]
@@ -207,6 +207,9 @@ function renderThemeList(container, themes, sentiment) {
         row.append(title, count);
         container.append(row);
     }
+
+    return rows;
+
 }
 
 let themesRequestController;
@@ -222,6 +225,18 @@ async function loadThemes(reviews) {
 
     positiveThemes.textContent = "Analysing themes…";
     negativeThemes.textContent = "Analysing themes…";
+
+    document.getElementById("recommendedSteps").textContent =
+    "Preparing recommended next steps…";
+    
+
+        for (const id of [
+        "businessSummaryPraise",
+        "businessSummaryConcerns",
+        "businessSummaryNextStep",
+    ]) {
+        document.getElementById(id).textContent = "Analysing reviews…";
+    }
 
     try {
         const response = await fetch("/api/themes", {
@@ -243,13 +258,50 @@ async function loadThemes(reviews) {
             throw new Error("Themes response was invalid.");
         }
 
-        renderThemeList(positiveThemes, result.themes, "positive");
-        renderThemeList(negativeThemes, result.themes, "negative");
+ const [topPraise] = renderThemeList(positiveThemes, result.themes, "positive");
+const [topConcern] = renderThemeList(negativeThemes, result.themes, "negative");
+
+document.getElementById("businessSummaryPraise").textContent = topPraise
+    ? `${topPraise.name} received praise in ${topPraise.ids.size} ${topPraise.ids.size === 1 ? "review" : "reviews"} in this batch.`
+    : "No specific praise was identified in this batch.";
+
+document.getElementById("businessSummaryConcerns").textContent = topConcern
+    ? `${topConcern.name} was raised as a concern in ${topConcern.ids.size} ${topConcern.ids.size === 1 ? "review" : "reviews"} in this batch.`
+    : "No specific concerns were identified in this batch.";
+
+document.getElementById("businessSummaryNextStep").textContent = topConcern
+    ? `Read the feedback about ${topConcern.name} and check what happened in the reported cases.`
+    : "Review more customer feedback before deciding what to change.";
+    const recommendedSteps = document.getElementById("recommendedSteps");
+const recommendation = document.createElement("p");
+
+if (topConcern) {
+    const count = topConcern.ids.size;
+    const reviewLabel = count === 1 ? "review" : "reviews";
+
+    recommendation.textContent =
+        `Investigate ${topConcern.name}: ${count} ${reviewLabel} raised it as a concern. ` +
+        `Read ${count === 1 ? "that review" : "those reviews"} and check what happened before deciding what to change.`; 
+} else {
+    recommendation.textContent =
+        "No specific concerns were identified in this batch. Collect more feedback before deciding what to change.";
+}
+
+recommendedSteps.replaceChildren(recommendation);
     } catch {
         if (controller.signal.aborted) return;
 
         positiveThemes.textContent = "Themes unavailable.";
         negativeThemes.textContent = "Themes unavailable.";
+        document.getElementById("recommendedSteps").textContent =
+            "Unable to prepare recommended next steps. Try analysing the reviews again.";
+
+                document.getElementById("businessSummaryPraise").textContent =
+            "Unable to summarise customer praise.";
+        document.getElementById("businessSummaryConcerns").textContent =
+            "Unable to summarise customer concerns.";
+        document.getElementById("businessSummaryNextStep").textContent =
+            "Try analysing the reviews again.";
     }
 }
 
