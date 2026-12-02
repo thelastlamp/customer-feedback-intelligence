@@ -246,6 +246,45 @@ function renderThemeList(container, themes, sentiment) {
 
 let themesRequestController;
 
+let positioningRun = 0;
+
+async function loadPositioning(brandProfile, reviews) {
+    const run = ++positioningRun;
+    const output = document.getElementById("brandPositioningResult");
+    output.textContent = "Comparing your brand promise with the reviews…";
+
+    try {
+        const response = await fetch("/api/positioning", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ brandProfile, reviews }),
+        });
+
+        if (!response.ok) {
+            throw new Error("Positioning request failed.");
+        }
+
+        const { findings } = await response.json();
+        if (run !== positioningRun) return;
+
+        const lines = findings.map(({ promisePart, status, evidence }) => {
+            const quotes = evidence
+                .map(({ quote, review_id }) => `“${quote}” (review ${review_id})`)
+                .join(" · ");
+
+            return `${promisePart} — ${status}${quotes ? ` · ${quotes}` : ""}`;
+        });
+
+        output.style.whiteSpace = "pre-line";
+        output.textContent = lines.join("\n") ||
+            "No positioning findings were returned for this batch.";
+    } catch {
+        if (run === positioningRun) {
+            output.textContent = "Could not compare the brand promise with this batch. Try analysing the reviews again.";
+        }
+    }
+}
+
 async function loadThemes(reviews) {
     themesRequestController?.abort();
 
@@ -391,6 +430,11 @@ analyseButton.addEventListener("click", async function () {
     }
 
     const analysisResult = {
+         brandProfile: {
+            name: document.getElementById("brandName").value.trim(),
+            targetCustomer: document.getElementById("targetCustomer").value.trim(),
+            promise: document.getElementById("brandPromise").value.trim(),
+        },
         reviews: classifiedReviews,
         totalReviews: classifiedReviews.length,
     };
@@ -399,6 +443,8 @@ analyseButton.addEventListener("click", async function () {
     displayReviews(analysisResult.reviews);
     renderSentimentCards(analysisResult.reviews);
      loadThemes(submittedReviewRecords);
+     
+     loadPositioning(analysisResult.brandProfile, submittedReviewRecords);
 
     history.pushState({ screen: "dashboard" }, "");
 
