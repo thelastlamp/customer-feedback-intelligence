@@ -1333,3 +1333,95 @@ a {
 .back-button:hover {
     color: #0F9D8A;
 }
+
+/* BRAND PROFILE SCREEN */
+#brandProfileScreen:not([hidden]) {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    min-height: 100vh;
+    background: #F5F7FA;
+    color: #172033;
+}
+
+.brand-profile-intro {
+    padding: clamp(24px, 5vw, 64px);
+    background: linear-gradient(145deg, #10213D, #142D50);
+    color: #FFFFFF;
+}
+
+.brand-profile-intro p:first-child {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.brand-profile-intro ol {
+    margin-top: 32px;
+    padding-left: 24px;
+}
+
+.brand-profile-intro li {
+    padding: 12px;
+}
+
+.brand-profile-intro [aria-current="step"] {
+    border-radius: 8px;
+    background: #2563EB;
+    font-weight: 700;
+}
+
+.brand-profile-workspace {
+    width: 100%;
+    max-width: 720px;
+    margin: auto;
+    padding: clamp(24px, 5vw, 64px);
+}
+
+#brandProfileForm {
+    display: grid;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+#brandProfileForm label {
+    font-weight: 600;
+}
+
+#brandProfileForm input,
+#brandProfileForm textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: inherit;
+    font: inherit;
+}
+
+#brandProfileForm textarea {
+    resize: vertical;
+}
+
+#brandProfileForm button {
+    justify-self: start;
+    margin-top: 8px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 8px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 700px) {
+    #brandProfileScreen:not([hidden]) {
+        grid-template-columns: 1fr;
+    }
+}
+
+#brandProfileScreen,
+#dashboardScreen {
+    width: 100%;
+    min-width: 0;
+}

@@ -9,6 +9,38 @@ const analyseButton = document.getElementById("analyseButton");
 const inputScreen = document.getElementById("inputScreen");
 const dashboardScreen = document.getElementById("dashboardScreen");
 
+dashboardScreen.addEventListener("click", function (event) {
+    const link = event.target.closest(".sidebar-menu a[href^='#']");
+    if (!link) return;
+
+    const sectionId = link.getAttribute("href").slice(1);
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+
+    event.preventDefault();
+    section.scrollIntoView({ block: "start" });
+});
+
+const brandProfileScreen = document.getElementById("brandProfileScreen");
+const brandProfileForm = document.getElementById("brandProfileForm");
+
+document.getElementById("backToBrandProfile").addEventListener("click", function () {
+    inputScreen.style.display = "none";
+    brandProfileScreen.hidden = false;
+    document.getElementById("brandName").focus();
+});
+
+brandProfileScreen.hidden = false;
+inputScreen.style.display = "none";
+
+brandProfileForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    brandProfileScreen.hidden = true;
+    inputScreen.style.display = "";
+    document.getElementById("reviewInput").focus();
+});
+
 const backToReviews = document.getElementById("backToReviews");
 
 const reviewEvidenceList = document.getElementById("reviewEvidenceList");

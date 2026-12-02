@@ -15,7 +15,40 @@
 
     <!-- MAIN APPLICATION LAYOUT -->
     <div class="app-container">
-        
+      
+        <section id="brandProfileScreen" aria-labelledby="brandProfileHeading" hidden>
+    <aside class="brand-profile-intro">
+        <p>Customer Feedback Intelligence</p>
+        <p>See how customer feedback reflects what your brand promises.</p>
+
+        <ol>
+            <li aria-current="step">Brand Profile</li>
+            <li>Reviews</li>
+            <li>Dashboard</li>
+        </ol>
+    </aside>
+
+    <div class="brand-profile-workspace">
+        <h1 id="brandProfileHeading">Tell us about your brand</h1>
+
+        <form id="brandProfileForm">
+            <label for="brandName">Brand name</label>
+            <input id="brandName" name="brandName" type="text" required
+                placeholder="e.g. Sweet Roots">
+
+            <label for="targetCustomer">Target customer</label>
+            <textarea id="targetCustomer" name="targetCustomer" rows="2" required
+                placeholder="e.g. People buying sweets for gifts and family gatherings"></textarea>
+
+            <label for="brandPromise">Brand promise</label>
+            <textarea id="brandPromise" name="brandPromise" rows="2" required
+                placeholder="e.g. Fresh, homemade sweets delivered on time"></textarea>
+
+            <button type="submit">Continue to Reviews &rarr;</button>
+        </form>
+    </div>
+</section>
+
 <!-- REVIEW INPUT SCREEN -->
 <section class="input-screen" id="inputScreen">
 
@@ -97,6 +130,10 @@
 
         <!-- RIGHT INPUT WORKSPACE -->
         <main class="input-workspace">
+
+            <button class="back-button" id="backToBrandProfile" type="button">
+                &larr; Back to Brand Profile
+            </button>
 
             <header class="workspace-header">
 
