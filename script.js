@@ -248,8 +248,59 @@ let themesRequestController;
 
 let positioningRun = 0;
 
+async function loadStrategy(brandProfile, reviews, positioningFindings, run) {
+    const output = document.getElementById("marketingStrategyResult");
+
+    try {
+        const response = await fetch("/api/strategy", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ brandProfile, reviews, positioningFindings }),
+        });
+
+        if (!response.ok) throw new Error("Strategy request failed.");
+
+        const { opportunities } = await response.json();
+        if (run !== positioningRun) return;
+
+        if (opportunities.length === 0) {
+            output.textContent =
+                "This batch did not provide enough evidence for a strategy suggestion.";
+            return;
+        }
+
+        const list = document.createElement("ol");
+
+        for (const opportunity of opportunities) {
+            const item = document.createElement("li");
+            const title = document.createElement("strong");
+            const detail = document.createElement("p");
+            const reviewLabel = opportunity.reviewIds.length === 1 ? "Review" : "Reviews";
+
+            title.textContent = opportunity.action;
+            detail.textContent = [
+                opportunity.reason,
+                opportunity.messaging,
+                opportunity.campaign,
+                `${reviewLabel} ${opportunity.reviewIds.join(", ")}.`,
+            ].filter(Boolean).join(" ");
+
+            item.append(title, detail);
+            list.append(item);
+        }
+
+        output.replaceChildren(list);
+    } catch {
+        if (run === positioningRun) {
+            output.textContent = "Could not load strategy suggestions for this batch.";
+        }
+    }
+}
+
 async function loadPositioning(brandProfile, reviews) {
     const run = ++positioningRun;
+    const strategyOutput = document.getElementById("marketingStrategyResult");
+    strategyOutput.textContent = "Waiting for brand positioning findings…";
     const output = document.getElementById("brandPositioningResult");
     output.textContent = "Comparing your brand promise with the reviews…";
 
@@ -278,9 +329,12 @@ async function loadPositioning(brandProfile, reviews) {
         output.style.whiteSpace = "pre-line";
         output.textContent = lines.join("\n") ||
             "No positioning findings were returned for this batch.";
+                    loadStrategy(brandProfile, reviews, findings, run);
     } catch {
         if (run === positioningRun) {
             output.textContent = "Could not compare the brand promise with this batch. Try analysing the reviews again.";
+             strategyOutput.textContent =
+                "Strategy suggestions are unavailable because the positioning comparison failed.";
         }
     }
 }
